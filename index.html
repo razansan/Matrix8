@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matrix Multiplication - Neon Grid Academy</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: #00ff88;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        .background-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 255, 136, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 174, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(255, 0, 128, 0.1) 0%, transparent 50%);
+            animation: drift 20s infinite linear;
+        }
+        
+        @keyframes drift {
+            0% { transform: translateX(-50px) translateY(-50px); }
+            25% { transform: translateX(50px) translateY(-25px); }
+            50% { transform: translateX(25px) translateY(50px); }
+            75% { transform: translateX(-25px) translateY(25px); }
+            100% { transform: translateX(-50px) translateY(-50px); }
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .title {
+            font-size: 2.8rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #00ff88, #00aeff, #ff0080, #ffaa00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+            animation: glow-pulse 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow-pulse {
+            from { filter: drop-shadow(0 0 20px rgba(0, 255, 136, 0.4)); }
+            to { filter: drop-shadow(0 0 40px rgba(0, 255, 136, 0.8)); }
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            color: #88ccff;
+            opacity: 0.8;
+            margin-bottom: 20px;
+        }
+        
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .stat-card:hover::before {
+            left: 100%;
+        }
+        
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #88ccff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .progress-bar {
+            background: rgba(0, 20, 40, 0.8);
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            border-radius: 20px;
+            height: 12px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, #00ff88, #00aeff, #ff0080);
+            height: 100%;
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 18px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 40%, rgba(255, 255, 255, 0.3) 50%, transparent 60%);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .game-area {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .matrix-section {
+            background: rgba(0, 20, 40, 0.6);
+            border: 2px solid rgba(0, 255, 136, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(15px);
+        }
+        
+        .matrix-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+        }
+        
+        .matrix-operation {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .matrix {
+            background: rgba(0, 20, 40, 0.9);
+            border: 3px solid rgba(0, 255, 136, 0.4);
+            border-radius: 15px;
+            padding: 20px;
+            display: grid;
+            gap: 12px;
+            position: relative;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        .matrix:hover {
+            border-color: rgba(0, 255, 136, 0.6);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.2);
+        }
+        
+        .matrix-2x2 {
+            grid-template-columns: repeat(2, 70px);
+            grid-template-rows: repeat(2, 70px);
+        }
+        
+        .matrix-3x3 {
+            grid-template-columns: repeat(3, 55px);
+            grid-template-rows: repeat(3, 55px);
+        }
+        
+        .matrix-cell {
+            background: rgba(0, 255, 136, 0.1);
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #ffffff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .matrix-cell::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(0, 255, 136, 0.2);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            transform: translate(-50%, -50%);
+        }
+        
+        .matrix-cell:hover::before {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .matrix-cell:hover {
+            border-color: rgba(0, 255, 136, 0.8);
+            transform: scale(1.05);
+        }
+        
+        .matrix-cell.selected {
+            background: rgba(255, 215, 0, 0.3);
+            border-color: rgba(255, 215, 0, 0.8);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            animation: selected-pulse 1s ease-in-out infinite;
+        }
+        
+        @keyframes selected-pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .matrix-cell input {
+            background: transparent;
+            border: none;
+            color: inherit;
+            font: inherit;
+            text-align: center;
+            width: 100%;
+            height: 100%;
+            outline: none;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .matrix-cell input::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+        
+        .operator, .equals {
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-shadow: 0 0 15px currentColor;
+            animation: operator-glow 3s ease-in-out infinite;
+        }
+        
+        .operator {
+            color: #ff0080;
+        }
+        
+        .equals {
+            color: #00aeff;
+        }
+        
+        @keyframes operator-glow {
+            0%, 100% { text-shadow: 0 0 15px currentColor; }
+            50% { text-shadow: 0 0 25px currentColor, 0 0 35px currentColor; }
+        }
+        
+        .result-matrix .matrix-cell {
+            background: rgba(0, 174, 255, 0.1);
+            border-color: rgba(0, 174, 255, 0.4);
+        }
+        
+        .result-matrix .matrix-cell:hover {
+            background: rgba(0, 174, 255, 0.2);
+            border-color: rgba(0, 174, 255, 0.8);
+        }
+        
+        .number-pad {
+            background: rgba(0, 20, 40, 0.6);
+            border: 2px solid rgba(0, 255, 136, 0.2);
+            border-radius: 20px;
+            padding: 25px;
+            backdrop-filter: blur(15px);
+            min-width: 280px;
+        }
+        
+        .number-pad h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+        
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .number-btn {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 174, 255, 0.2));
+            border: 2px solid rgba(0, 255, 136, 0.4);
+            border-radius: 8px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .number-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            transition: all 0.2s ease;
+            transform: translate(-50%, -50%);
+        }
+        
+        .number-btn:hover::before {
+            width: 150%;
+            height: 150%;
+        }
+        
+        .number-btn:hover {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.4), rgba(0, 174, 255, 0.4));
+            border-color: rgba(0, 255, 136, 0.8);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .number-btn:active {
+            transform: translateY(0) scale(0.95);
+        }
+        
+        .special-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .special-btn {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.2), rgba(255, 100, 0, 0.2));
+            border: 2px solid rgba(255, 0, 128, 0.4);
+            border-radius: 8px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .special-btn:hover {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.4), rgba(255, 100, 0, 0.4));
+            border-color: rgba(255, 0, 128, 0.8);
+            box-shadow: 0 0 15px rgba(255, 0, 128, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 174, 255, 0.2));
+            border: 2px solid rgba(0, 255, 136, 0.5);
+            border-radius: 12px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+            padding: 15px 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.3s;
+        }
+        
+        .btn:hover::before {
+            left: 100%;
+        }
+        
+        .btn:hover {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.4), rgba(0, 174, 255, 0.4));
+            border-color: rgba(0, 255, 136, 0.8);
+            box-shadow: 0 0 25px rgba(0, 255, 136, 0.4);
+            transform: translateY(-3px);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.secondary {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.2), rgba(255, 100, 0, 0.2));
+            border-color: rgba(255, 0, 128, 0.5);
+        }
+        
+        .btn.secondary:hover {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.4), rgba(255, 100, 0, 0.4));
+            border-color: rgba(255, 0, 128, 0.8);
+            box-shadow: 0 0 25px rgba(255, 0, 128, 0.4);
+        }
+        
+        .feedback {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .feedback::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 40%, rgba(255, 255, 255, 0.1) 50%, transparent 60%);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+        
+        .feedback.correct::before,
+        .feedback.incorrect::before {
+            transform: translateX(100%);
+        }
+        
+        .feedback.correct {
+            background: rgba(0, 255, 136, 0.2);
+            border: 2px solid rgba(0, 255, 136, 0.5);
+            color: #00ff88;
+            animation: success-glow 1.5s ease;
+        }
+        
+        .feedback.incorrect {
+            background: rgba(255, 0, 128, 0.2);
+            border: 2px solid rgba(255, 0, 128, 0.5);
+            color: #ff0080;
+            animation: error-shake 0.6s ease;
+        }
+        
+        @keyframes success-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 136, 0.3); }
+            50% { box-shadow: 0 0 40px rgba(0, 255, 136, 0.8), 0 0 60px rgba(0, 255, 136, 0.4); }
+        }
+        
+        @keyframes error-shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .matrix-cell.correct-answer {
+            background: rgba(0, 255, 136, 0.4) !important;
+            border-color: rgba(0, 255, 136, 1) !important;
+            animation: correct-flash 0.8s ease;
+        }
+        
+        .matrix-cell.wrong-answer {
+            background: rgba(255, 0, 128, 0.4) !important;
+            border-color: rgba(255, 0, 128, 1) !important;
+            animation: wrong-flash 0.8s ease;
+        }
+        
+        @keyframes correct-flash {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.2) rotate(5deg); }
+        }
+        
+        @keyframes wrong-flash {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            25%, 75% { transform: scale(1.1) rotate(-5deg); }
+            50% { transform: scale(1.1) rotate(5deg); }
+        }
+        
+        @media (max-width: 1200px) {
+            .game-area {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .matrix-operation {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .title {
+                font-size: 2.2rem;
+            }
+            
+            .matrix-2x2 {
+                grid-template-columns: repeat(2, 60px);
+                grid-template-rows: repeat(2, 60px);
+            }
+            
+            .matrix-3x3 {
+                grid-template-columns: repeat(3, 45px);
+                grid-template-rows: repeat(3, 45px);
+            }
+            
+            .number-pad {
+                min-width: auto;
+                width: 100%;
+            }
+            
+            .number-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+        
+        .combo-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid rgba(255, 215, 0, 0.5);
+            border-radius: 10px;
+            padding: 10px 20px;
+            color: #ffd700;
+            font-weight: 700;
+            transform: translateX(300px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .combo-display.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="background-particles"></div>
+    
+    <div class="combo-display" id="comboDisplay">
+        <div>COMBO x<span id="comboCount">1</span></div>
+    </div>
+    
+    <div class="container">
+        <div class="header">
+            <h1 class="title">Matrix8</h1>
+            <p class="subtitle">Razan Muhammad Ikhsan</p>
+        </div>
+        
+        <div class="game-stats">
+            <div class="stat-card">
+                <div class="stat-value" id="currentLevel">1</div>
+                <div class="stat-label">Level</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="score">0</div>
+                <div class="stat-label">Score</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="streak">0</div>
+                <div class="stat-label">Streak</div>
+            </div>
+            <div class="stat-card">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="stat-label">Progress</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="matrix-section">
+                <div class="matrix-container">
+                    <div class="matrix-operation">
+                        <div class="matrix matrix-2x2" id="matrixA">
+                            <div class="matrix-cell">2</div>
+                            <div class="matrix-cell">3</div>
+                            <div class="matrix-cell">1</div>
+                            <div class="matrix-cell">4</div>
+                        </div>
+                        <div class="operator">×</div>
+                        <div class="matrix matrix-2x2" id="matrixB">
+                            <div class="matrix-cell">5</div>
+                            <div class="matrix-cell">6</div>
+                            <div class="matrix-cell">7</div>
+                            <div class="matrix-cell">8</div>
+                        </div>
+                        <div class="equals">=</div>
+                        <div class="matrix matrix-2x2 result-matrix" id="resultMatrix">
+                            <div class="matrix-cell"><input type="number" placeholder="?" readonly></div>
+                            <div class="matrix-cell"><input type="number" placeholder="?" readonly></div>
+                            <div class="matrix-cell"><input type="number" placeholder="?" readonly></div>
+                            <div class="matrix-cell"><input type="number" placeholder="?" readonly></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="number-pad">
+                <h3>🔢 Number Pad</h3>
+                <div class="number-grid">
+                    <div class="number-btn" onclick="inputNumber(1)">1</div>
+                    <div class="number-btn" onclick="inputNumber(2)">2</div>
+                    <div class="number-btn" onclick="inputNumber(3)">3</div>
+                    <div class="number-btn" onclick="inputNumber(4)">4</div>
+                    <div class="number-btn" onclick="inputNumber(5)">5</div>
+                    <div class="number-btn" onclick="inputNumber(6)">6</div>
+                    <div class="number-btn" onclick="inputNumber(7)">7</div>
+                    <div class="number-btn" onclick="inputNumber(8)">8</div>
+                    <div class="number-btn" onclick="inputNumber(9)">9</div>
+                    <div class="number-btn" onclick="inputNumber(0)">0</div>
+                </div>
+                <div class="special-buttons">
+                    <div class="special-btn" onclick="clearSelected()">Clear</div>
+                    <div class="special-btn" onclick="inputNegative()">+/-</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" onclick="checkSolution()">🚀 Check Solution</button>
+            <button class="btn secondary" onclick="showHint()">💡 Hint</button>
+            <button class="btn secondary" onclick="nextProblem()">⏭️ Next Problem</button>
+        </div>
+        
+        <div class="feedback" id="feedback"></div>
+    </div>
+
+    <script>
+        let currentLevel = 1;
+        let score = 0;
+        let currentProblem = 0;
+        let streak = 0;
+        let combo = 1;
+        let matrixA = [], matrixB = [], correctAnswer = [];
+        let selectedCell = null;
+        
+        const levels = [
+            { size: 2, range: [1, 5], problems: 5, name: "Rookie Grid" },
+            { size: 2, range: [1, 10], problems: 5, name: "Data Warrior" },
+            { size: 3, range: [1, 5], problems: 5, name: "Matrix Master" },
+            { size: 3, range: [1, 8], problems: 5, name: "Grid Legend" }
+        ];
+        
+        function generateRandomMatrix(size, min, max) {
+            const matrix = [];
+            for (let i = 0; i < size; i++) {
+                matrix[i] = [];
+                for (let j = 0; j < size; j++) {
+                    matrix[i][j] = Math.floor(Math.random() * (max - min + 1)) + min;
+                }
+            }
+            return matrix;
+        }
+        
+        function multiplyMatrices(a, b) {
+            const size = a.length;
+            const result = [];
+            for (let i = 0; i < size; i++) {
+                result[i] = [];
+                for (let j = 0; j < size; j++) {
+                    result[i][j] = 0;
+                    for (let k = 0; k < size; k++) {
+                        result[i][j] += a[i][k] * b[k][j];
+                    }
+                }
+            }
+            return result;
+        }
+        
+        function updateMatrixDisplay() {
+            const level = levels[currentLevel - 1];
+            const size = level.size;
+            
+            // Update matrix A
+            const matrixAEl = document.getElementById('matrixA');
+            matrixAEl.className = `matrix matrix-${size}x${size}`;
+            matrixAEl.innerHTML = '';
+            
+            // Update matrix B
+            const matrixBEl = document.getElementById('matrixB');
+            matrixBEl.className = `matrix matrix-${size}x${size}`;
+            matrixBEl.innerHTML = '';
+            
+            // Update result matrix
+            const resultEl = document.getElementById('resultMatrix');
+            resultEl.className = `matrix matrix-${size}x${size} result-matrix`;
+            resultEl.innerHTML = '';
+            
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    // Matrix A cells
+                    const cellA = document.createElement('div');
+                    cellA.className = 'matrix-cell';
+                    cellA.textContent = matrixA[i][j];
+                    matrixAEl.appendChild(cellA);
+                    
+                    // Matrix B cells
+                    const cellB = document.createElement('div');
+                    cellB.className = 'matrix-cell';
+                    cellB.textContent = matrixB[i][j];
+                    matrixBEl.appendChild(cellB);
+                    
+                    // Result matrix cells
+                    const cellResult = document.createElement('div');
+                    cellResult.className = 'matrix-cell';
+                    cellResult.addEventListener('click', () => selectCell(cellResult));
+                    
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.placeholder = '?';
+                    input.readonly = true;
+                    input.addEventListener('focus', () => selectCell(cellResult));
+                    
+                    cellResult.appendChild(input);
+                    resultEl.appendChild(cellResult);
+                }
+            }
+        }
+        
+        function selectCell(cell) {
+            // Remove previous selection
+            if (selectedCell) {
+                selectedCell.classList.remove('selected');
+            }
+            
+            // Select new cell
+            selectedCell = cell;
+            cell.classList.add('selected');
+            cell.querySelector('input').focus();
+        }
+        
+        function inputNumber(number) {
+            if (!selectedCell) {
+                showTemporaryFeedback('Please select a cell first!', 'incorrect');
+                return;
+            }
+            
+            const input = selectedCell.querySelector('input');
+            const currentValue = input.value;
+            
+            if (currentValue === '' || currentValue === '0') {
+                input.value = number.toString();
+            } else {
+                input.value = currentValue + number.toString();
+            }
+            
+            // Add visual feedback
+            selectedCell.style.transform = 'scale(1.1)';
+            setTimeout(() => {
+                selectedCell.style.transform = 'scale(1)';
+            }, 150);
+        }
+        
+        function clearSelected() {
+            if (!selectedCell) {
+                showTemporaryFeedback('Please select a cell first!', 'incorrect');
+                return;
+            }
+            
+            const input = selectedCell.querySelector('input');
+            input.value = '';
+            
+            // Add visual feedback
+            selectedCell.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                selectedCell.style.transform = 'scale(1)';
+            }, 150);
+        }
+        
+        function inputNegative() {
+            if (!selectedCell) {
+                showTemporaryFeedback('Please select a cell first!', 'incorrect');
+                return;
+            }
+            
+            const input = selectedCell.querySelector('input');
+            const currentValue = input.value;
+            
+            if (currentValue === '' || currentValue === '0') {
+                input.value = '-';
+            } else if (currentValue.startsWith('-')) {
+                input.value = currentValue.substring(1);
+            } else {
+                input.value = '-' + currentValue;
+            }
+        }
+        
+        function generateNewProblem() {
+            const level = levels[currentLevel - 1];
+            matrixA = generateRandomMatrix(level.size, level.range[0], level.range[1]);
+            matrixB = generateRandomMatrix(level.size, level.range[0], level.range[1]);
+            correctAnswer = multiplyMatrices(matrixA, matrixB);
+            updateMatrixDisplay();
+            clearFeedback();
+            selectedCell = null;
+        }
+        
+        function checkSolution() {
+            const inputs = document.querySelectorAll('#resultMatrix input');
+            const userAnswer = [];
+            const size = Math.sqrt(inputs.length);
+            
+            let index = 0;
+            let hasEmpty = false;
+            
+            for (let i = 0; i < size; i++) {
+                userAnswer[i] = [];
+                for (let j = 0; j < size; j++) {
+                    const value = inputs[index].value;
+                    if (value === '') {
+                        hasEmpty = true;
+                    }
+                    userAnswer[i][j] = parseInt(value) || 0;
+                    index++;
+                }
+            }
+            
+            if (hasEmpty) {
+                showTemporaryFeedback('Please fill in all cells!', 'incorrect');
+                return;
+            }
+            
+            let correct = true;
+            index = 0;
+            
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    const cell = inputs[index].parentElement;
+                    if (userAnswer[i][j] === correctAnswer[i][j]) {
+                        cell.classList.add('correct-answer');
+                        cell.classList.remove('wrong-answer');
+                    } else {
+                        cell.classList.add('wrong-answer');
+                        cell.classList.remove('correct-answer');
+                        correct = false;
+                    }
+                    index++;
+                    
+                    setTimeout(() => {
+                        cell.classList.remove('correct-answer', 'wrong-answer');
+                    }, 800);
+                }
+            }
+            
+            const feedback = document.getElementById('feedback');
+            if (correct) {
+                streak++;
+                const baseScore = 100 * combo;
+                score += baseScore;
+                currentProblem++;
+                
+                // Update combo
+                if (streak % 3 === 0) {
+                    combo++;
+                    showCombo();
+                }
+                
+                const messages = [
+                    '🎉 Excellent! Matrix computed successfully!',
+                    '💫 Perfect calculation! You\'re on fire!',
+                    '⚡ Outstanding work! Keep it up!',
+                    '🚀 Incredible! Matrix mastery achieved!',
+                    '✨ Flawless execution! You\'re unstoppable!'
+                ];
+                
+                feedback.textContent = messages[Math.floor(Math.random() * messages.length)] + 
+                    ` (+${baseScore} points)`;
+                feedback.className = 'feedback correct';
+                
+                updateUI();
+                
+                if (currentProblem >= levels[currentLevel - 1].problems) {
+                    setTimeout(() => {
+                        nextLevel();
+                    }, 2000);
+                } else {
+                    setTimeout(() => {
+                        generateNewProblem();
+                    }, 1500);
+                }
+            } else {
+                streak = 0;
+                combo = 1;
+                
+                const messages = [
+                    '❌ Calculation error detected. Try again!',
+                    '🔍 Not quite right. Check your math!',
+                    '⚠️ Close, but not perfect. Keep trying!',
+                    '🎯 Almost there! Double-check your work!'
+                ];
+                
+                feedback.textContent = messages[Math.floor(Math.random() * messages.length)];
+                feedback.className = 'feedback incorrect';
+            }
+        }
+        
+        function showHint() {
+            if (correctAnswer.length === 0) return;
+            
+            const size = correctAnswer.length;
+            const feedback = document.getElementById('feedback');
+            
+            const hints = [
+                `💡 Hint: For position (1,1), calculate: ${matrixA[0][0]} × ${matrixB[0][0]} + ${matrixA[0][1]} × ${matrixB[1][0]} = ${correctAnswer[0][0]}`,
+                `🔢 Remember: Row × Column = Sum of (row element × column element)`,
+                `📚 Formula: For position (i,j), sum up: A[i][k] × B[k][j] for all k`,
+                `🎯 Start with the top-left corner and work systematically!`
+            ];
+            
+            feedback.innerHTML = hints[Math.floor(Math.random() * hints.length)];
+            feedback.className = 'feedback';
+        }
+        
+        function nextProblem() {
+            generateNewProblem();
+            showTemporaryFeedback('🔄 New challenge loaded!', '');
+        }
+        
+        function nextLevel() {
+            if (currentLevel < levels.length) {
+                currentLevel++;
+                currentProblem = 0;
+                combo = Math.min(combo + 1, 5); // Bonus combo for level completion
+                generateNewProblem();
+                
+                const feedback = document.getElementById('feedback');
+                feedback.innerHTML = `
+                    🌟 Level ${currentLevel} unlocked! 
+                    <br>Entering ${levels[currentLevel - 1].name}...
+                    <br>+500 Bonus Points!
+                `;
+                feedback.className = 'feedback correct';
+                
+                score += 500;
+                updateUI();
+            } else {
+                const feedback = document.getElementById('feedback');
+                feedback.innerHTML = `
+                    🏆 CONGRATULATIONS! 🏆
+                    <br>You've mastered the Neon Grid Academy!
+                    <br>Final Score: ${score}
+                `;
+                feedback.className = 'feedback correct';
+            }
+        }
+        
+        function showCombo() {
+            const comboDisplay = document.getElementById('comboDisplay');
+            const comboCount = document.getElementById('comboCount');
+            
+            comboCount.textContent = combo;
+            comboDisplay.classList.add('show');
+            
+            setTimeout(() => {
+                comboDisplay.classList.remove('show');
+            }, 2000);
+        }
+        
+        function showTemporaryFeedback(message, type) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = message;
+            feedback.className = `feedback ${type}`;
+            
+            setTimeout(() => {
+                feedback.textContent = '';
+                feedback.className = 'feedback';
+            }, 2000);
+        }
+        
+        function updateUI() {
+            document.getElementById('currentLevel').textContent = currentLevel;
+            document.getElementById('score').textContent = score.toLocaleString();
+            document.getElementById('streak').textContent = streak;
+            
+            const progress = (currentProblem / levels[currentLevel - 1].problems) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            
+            // Hide tutorial after level 2
+            if (currentLevel > 2) {
+                const tutorial = document.getElementById('tutorial');
+                tutorial.style.display = 'none';
+            }
+        }
+        
+        function clearFeedback() {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = '';
+            feedback.className = 'feedback';
+        }
+        
+        // Keyboard support
+        document.addEventListener('keydown', function(event) {
+            if (event.key >= '0' && event.key <= '9') {
+                inputNumber(parseInt(event.key));
+            } else if (event.key === 'Backspace' || event.key === 'Delete') {
+                clearSelected();
+            } else if (event.key === 'Enter') {
+                checkSolution();
+            } else if (event.key === '-') {
+                inputNegative();
+                event.preventDefault();
+            }
+        });
+        
+        // Initialize the game
+        generateNewProblem();
+        updateUI();
+        
+        // Add some visual flair
+        setTimeout(() => {
+            showTemporaryFeedback('🎮 Welcome to Neon Grid Academy! Select a cell and start calculating!', '');
+        }, 1000);
+    </script>
+</body>
+</html>
